@@ -2,27 +2,28 @@
 
 ## Purpose
 
-`trysac-py-llm-latency-profiler` is a small, dependency-free Python library: Analyzer of LLM call logs that measures TTFT, tokens per second and p95 per provider and model, with regression detection
+`trysac-py-llm-latency-profiler` (import name `py_llm_latency_profiler`) is a small, dependency-free Python library that analyzes LLM call logs: it measures TTFT, total latency and tokens per second with p50, p95 and p99 percentiles per provider and model, and detects regressions against a baseline.
 
 ## Shape
 
 ```text
-caller code --> py_llm_latency_profiler (public API in __init__.py)
-                    |
-                    +-- pure functions, no I/O, no global state
+caller code / CLI --> py_llm_latency_profiler (public API in __init__.py)
+                          |
+                          +-- loader.py   (file read, size check, UTF-8)
+                          +-- parsers.py  (JSON Lines -> CallRecord, limits)
+                          +-- stats.py    (summarize, nearest_rank)
+                          +-- regression.py (compare_reports, tolerance)
+                          +-- render.py   (Markdown and JSON output)
+                          +-- cli.py      (argparse, exit codes)
 ```
 
-- **Public API**: the names listed in `__all__` of `src/py_llm_latency_profiler/__init__.py`. Anything else is
-  internal and may change without a major version.
-- **Errors**: invalid input raises built-in exceptions (`ValueError`, `TypeError`) with a clear
-  message; the library never prints or exits.
-- **Side effects**: none. If a feature needs I/O, isolate it in its own module behind a small
-  interface and record the choice in an ADR.
+- **Public API**: the names listed in `__all__` of `src/py_llm_latency_profiler/__init__.py`.
+- **Errors**: invalid input raises typed subclasses of `ProfilerError`, each with a stable `code`. Messages name fields and line numbers and never echo raw input.
+- **Side effects**: the only I/O is `load_log` (reading a file) and the CLI (reading files, writing stdout and stderr).
 
 ## Quality contract
 
-`scripts/check.py` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
+The gates are run by `uv run pytest` and `uv run ruff check .`. See [TESTING.md](TESTING.md).
 
 ## Decisions
 
