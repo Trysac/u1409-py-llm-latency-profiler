@@ -38,7 +38,7 @@ def test_non_utf8_file_is_a_read_error(tmp_path: Path) -> None:
 def test_file_larger_than_the_limit_is_rejected(tmp_path: Path) -> None:
     path = tmp_path / "current.log"
     text = anthropic_log()
-    path.write_text(text, encoding="utf-8")
+    path.write_bytes(text.encode("utf-8"))
     size = len(text.encode("utf-8"))
     with pytest.raises(LimitExceededError):
         load_log(path, "anthropic", limits=Limits(max_input_bytes=size - 1))
